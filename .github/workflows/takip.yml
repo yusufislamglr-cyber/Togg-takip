@@ -1,0 +1,30 @@
+name: Togg takip
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: togg-takip
+  cancel-in-progress: false
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright requests
+      - run: playwright install --with-deps chromium
+      - run: python togg_kontrol.py
+        env:
+          NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
+      - name: Son hali kaydet
+        run: |
+          git config user.name "togg-takip"
+          git config user.email "togg-takip@users.noreply.github.com"
+          git add togg_son_hal.json
+          git diff --staged --quiet || (git commit -m "güncelle" && git push)
